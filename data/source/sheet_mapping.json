@@ -1,0 +1,12 @@
+{
+  "public_fleet": {
+    "spreadsheet_id": "1sXX_T7aem5UEYobuwMeRYkIZbCnLOI-J2sBjav7HxQ8",
+    "worksheet": "Fleet Data",
+    "public_columns": {
+      "vehicle_name": "Vehicle Type",
+      "availability_status": "Fleet Status"
+    },
+    "approved": true,
+    "candidate_columns": {}
+  }
+}
