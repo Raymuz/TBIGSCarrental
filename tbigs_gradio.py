@@ -1,4 +1,4 @@
-"""TBIGS Rental AI — Gradio 6 interface. Run standalone or import in Colab."""
+"""TBIGS Rental — Gradio 6 interface. Run standalone or import in Colab."""
 import os, html
 import gradio as gr
 SITE='https://tbigs-rental.ntmcm.com/'
@@ -19,31 +19,49 @@ def build_app(ask=None, fleet=None, *, admin=False):
         if not message: return '',transcript,context
         transcript=list(transcript or []); context=list(context or [])
         if ask is None:
-            reply='This is a design preview. The GPT service is not connected. Visit the [official TBIGS website]('+SITE+') for current rental information.'
+            reply=' The Rental assistance is temporarily unavailable. Visit the [official TBIGS website]('+SITE+') for current rental information.'
         else:
             try: reply=ask(message,context) or 'No answer returned. Please try again.'
             except Exception: reply='The assistant is temporarily unavailable. Please try again or use the official website.'; context=[]
         transcript.extend([{'role':'user','content':message},{'role':'assistant','content':reply}])
         return '',transcript,context
     def load_fleet():
-        if fleet is None: return [],'Fleet connection not configured. No live availability is displayed.'
+        if fleet is None: return [],'Vehicle information is temporarily unavailable.'
         try:
             data=fleet()
-            if data.get('error'): return [],'Fleet mapping is not available. Contact TBIGS for current inventory.'
+            if data.get('error'): return [],'Contact TBIGS for current vehicle information.'
             keys=['vehicle_name','year','rental_category','daily_rate','weekly_rate','availability_status']
-            return [[str(v.get(k,'')) for k in keys] for v in data.get('vehicles',[])], 'Inventory snapshot — date-specific availability is not confirmed.'
-        except Exception: return [],'Fleet service temporarily unavailable.'
-    def booking(kind,start,end,use):
-        if not start or not end: return 'Enter pickup and return dates.',gr.update()
-        if end<=start: return 'Return date must be after pickup date.',gr.update()
-        return 'Inquiry prepared. No reservation or payment has been made.',f'I need a {kind} rental from {start} to {end} for {use}. Please explain available options and next steps.'
-    with gr.Blocks(title='TBIGS Rental AI') as app:
-        gr.HTML(f'<div id="brand"><div><div class="eyebrow">TBIGS LLC · WICHITA FALLS, TEXAS</div><h1>TBIGS Rental AI</h1><p>Rental concierge &amp; customer success</p></div><a href="{SITE}" target="_blank" rel="noopener">Official website ↗</a></div>')
-        gr.HTML('<div id="hero"><div class="eyebrow">YOUR JOURNEY STARTS HERE</div><h2>Find your next ride.</h2><p>Explore rental options, plan your trip and get help from your AI rental concierge.</p></div>')
-        gr.Markdown('**'+('GPT connected' if ask else 'Design preview — GPT not connected')+'** · '+('Fleet connector supplied; mapping verified on request' if fleet else 'Fleet not connected')+' · Booking writes not enabled')
+            return [[str(v.get(k) if v.get(k) is not None else 'Contact TBIGS') for k in keys] for v in data.get('vehicles',[])], 'Current vehicle status. Contact TBIGS to confirm rental dates.'
+        except Exception: return [],'Vehicle information is temporarily unavailable.'
+    def booking(name,email,phone,vehicle,kind,start,end,use,notes,consent):
+        import re
+        from services import submit_rental_inquiry
+        def date_only(value):
+            return str(value or '')[:10]
+        if not all([str(name or '').strip(),str(email or '').strip(),str(phone or '').strip(),vehicle,start,end,consent]):
+            return 'Please complete the required information and consent before submitting.'
+        payload={'name':name,'email':email,'phone':phone,'vehicle':vehicle,'kind':kind,'start':date_only(start),'end':date_only(end),'use':use,'notes':notes,'consent':bool(consent)}
+        try: result=submit_rental_inquiry(payload)
+        except Exception: return 'Unable to confirm submission. Please retry or use our [contact page](https://tbigs-rental.ntmcm.com/contact-tbigs-llc/).'
+        ref=str(result.get('reference',''))
+        if result.get('ok') is True and re.fullmatch(r'TBIGS-REQ-[0-9]{8}-[A-F0-9]{16}',ref):
+            return '**Inquiry received. Reference: '+ref+'**\n\nOur team will review your request. This is not a confirmed reservation or payment.'
+        safe_errors=['Please complete all required fields and consent.','Please enter valid rental dates.','Please enter valid future rental dates.','Please refresh the fleet and select a vehicle.','Please try again shortly.','Please contact TBIGS directly for additional inquiries.']
+        if result.get('error') in safe_errors: return result['error']
+        return 'Unable to confirm submission. Please retry or use our [contact page](https://tbigs-rental.ntmcm.com/contact-tbigs-llc/).'
+    def rental_choices():
+        try:
+            data=fleet() if fleet else {}
+            names=list(dict.fromkeys(v['vehicle_name'] for v in data.get('vehicles',[]) if v.get('vehicle_name')))
+        except Exception: names=[]
+        return gr.update(choices=names,value=None)
+    with gr.Blocks(title='TBIGS Rental') as app:
+        gr.HTML(f'<div id="brand"><div><div class="eyebrow">TBIGS LLC · WICHITA FALLS, TEXAS</div><h1>TBIGS Rental</h1><p>Rental concierge &amp; customer success</p></div><a href="{SITE}" target="_blank" rel="noopener">Official website ↗</a></div>')
+        gr.HTML('<div id="hero"><div class="eyebrow">YOUR JOURNEY STARTS HERE</div><h2>Find your next ride.</h2><p>Explore rental options, plan your trip and get help from your Rental Assistant.</p></div>')
+        gr.Markdown('**Welcome to TBIGS Rental - Your trusted vehicle rental partner.**')
         context=gr.State([])
         with gr.Tabs():
-            with gr.Tab('AI Concierge'):
+            with gr.Tab('Rental Assistant'):
                 with gr.Row():
                     with gr.Column(scale=1,min_width=220):
                         gr.Markdown('### How can we help?')
@@ -59,30 +77,46 @@ def build_app(ask=None, fleet=None, *, admin=False):
                         for b,p in quick: b.click(lambda p=p:p,outputs=message,api_visibility='private')
                         for event in [send.click,message.submit]: event(respond,[message,chat,context],[message,chat,context],api_visibility='private')
                         clear.click(lambda:('',[],[]),outputs=[message,chat,context],api_visibility='private')
-            with gr.Tab('Fleet & Rates'):
-                gr.Markdown('### Explore our fleet\nRates and vehicle details are shown only from approved business records.')
+            with gr.Tab('Fleet & Rates') as fleet_tab:
+                gr.Markdown('### Explore our fleet\nExplore our vehicles and current rental rates.')
                 refresh=gr.Button('Refresh fleet',variant='primary')
                 table=gr.Dataframe(headers=['Vehicle','Year','Category','Daily rate','Weekly rate','Status'],interactive=False,datatype=['str']*6)
-                fleet_note=gr.Markdown('Select Refresh fleet to retrieve the approved inventory snapshot.')
+                fleet_note=gr.Markdown('Current vehicle information and rental rates.')
                 refresh.click(load_fleet,outputs=[table,fleet_note],api_visibility='private')
-            with gr.Tab('Plan a Rental'):
-                gr.Markdown('### Rental inquiry\nPrepare your requirements and continue with the AI concierge. This does not reserve a vehicle.')
+                app.load(load_fleet,outputs=[table,fleet_note],api_visibility='private')
+                fleet_tab.select(load_fleet,outputs=[table,fleet_note],api_visibility='private')
+            with gr.Tab('Plan a Rental') as rental_tab:
+                gr.Markdown('### Plan your rental\nSubmit your requirements and our team will contact you. This is not a confirmed reservation.')
+                with gr.Row():
+                    renter_name=gr.Textbox(label='Full name *',max_lines=1)
+                    renter_email=gr.Textbox(label='Email address *',max_lines=1)
+                    renter_phone=gr.Textbox(label='Phone number *',max_lines=1)
+                vehicle=gr.Dropdown(choices=[],label='Vehicle *',allow_custom_value=False)
+                refresh_choices=gr.Button('Refresh vehicle options')
                 kind=gr.Radio(['Daily','Weekly','GIG','Long-term'],value='Daily',label='Rental type')
                 with gr.Row():
-                    start=gr.DateTime(label='Pickup date',include_time=False,type='string'); end=gr.DateTime(label='Return date',include_time=False,type='string')
+                    start=gr.DateTime(label='Pickup date',include_time=False,type='string')
+                    end=gr.DateTime(label='Return date',include_time=False,type='string')
                 use=gr.Dropdown(['Personal','GIG / delivery','Business','Other'],value='Personal',label='Intended use')
-                prepare=gr.Button('Prepare rental inquiry',variant='primary'); status=gr.Markdown(); draft=gr.Textbox(label='Copy this inquiry to AI Concierge',interactive=False)
-                prepare.click(booking,[kind,start,end,use],[status,draft],api_visibility='private')
+                notes=gr.Textbox(label='Additional requirements',lines=3,placeholder='Please do not include payment or identity document details.')
+                consent=gr.Checkbox(label='I consent to TBIGS storing my inquiry and contacting me about my rental request.',value=False)
+                prepare=gr.Button('Submit Rental Inquiry',variant='primary')
+                status=gr.Markdown()
+                prepare.click(booking,[renter_name,renter_email,renter_phone,vehicle,kind,start,end,use,notes,consent],status,api_visibility='private')
+                app.load(rental_choices,outputs=vehicle,api_visibility='private')
+                rental_tab.select(rental_choices,outputs=vehicle,api_visibility='private')
+                refresh_choices.click(rental_choices,outputs=vehicle,api_visibility='private')
+                gr.Markdown('[Contact TBIGS directly](https://tbigs-rental.ntmcm.com/contact-tbigs-llc/)')
             with gr.Tab('Customer Support'):
                 gr.Markdown('### Here to help\nFor immediate danger or a medical emergency, call 911. For rental support, use the official TBIGS website or ask the concierge about the approved procedure.')
                 gr.HTML(f'<div class="tile"><h3>Reservations, extensions &amp; returns</h3><p><a href="{SITE}" target="_blank" rel="noopener">Visit official TBIGS website</a></p></div>')
             with gr.Tab('Business Consulting'):
-                gr.Markdown('### Grow your rental business\nAsk the AI concierge about fleet acquisition, operating costs, marketing, profitability or business planning. Estimates must be distinguished from verified company data.')
+                gr.Markdown('### Grow your rental business\nAsk the Rental Assistant about fleet acquisition, operating costs, marketing, profitability or business planning. Estimates must be distinguished from verified company data.')
             if admin:
                 with gr.Tab('Operator Diagnostics'):
                     gr.Markdown('### Integration status\nPrivate operator preview. No credentials, customer records or write actions are exposed.')
                     gr.JSON(value={'gpt_controller_supplied':ask is not None,'fleet_connector_supplied':fleet is not None,'transaction_writes':False,'production_deployed':False},label='Runtime configuration')
-        gr.HTML('<div class="note">TBIGS LLC · AI assistance may be incomplete. Official rental terms and confirmed reservations control.</div>')
+        gr.HTML('<div class="note">TBIGS LLC · Automated rental assistance may be incomplete. Official rental terms and confirmed reservations control.</div>')
     return app
 
 def launch_app(ask=None,fleet=None,*,share=False,auth=None,admin=False):

@@ -104,79 +104,30 @@ def load_google_api():
     ).spreadsheets()
 
 
-def get_public_fleet():
-
+def _workbook_bridge(action, inquiry=None):
+    import os, requests, re
+    url=os.environ.get('TBIGS_BRIDGE_URL','')
+    token=os.environ.get('TBIGS_BRIDGE_TOKEN','')
+    if not re.fullmatch(r'https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec',url) or len(token)<32:
+        return {'ok':False,'error':'Service temporarily unavailable.'}
+    payload={'token':token,'action':action}
+    if inquiry is not None: payload['inquiry']=inquiry
     try:
+        response=requests.post(url,json=payload,timeout=60)
+        response.raise_for_status()
+        result=response.json()
+        if isinstance(result,dict): return result
+    except Exception: pass
+    return {'ok':False,'error':'Service temporarily unavailable.'}
 
-        api = load_google_api()
+def get_public_fleet():
+    result=_workbook_bridge('fleet')
+    if result.get('ok') is not True or not isinstance(result.get('vehicles'),list):
+        return {'error':'Vehicle information is temporarily unavailable.'}
+    return {'vehicles':result['vehicles'],'currency':'USD','note':'Current listed rates and fleet status; specific rental dates require confirmation.'}
 
-        result = api.values().batchGet(
-            spreadsheetId=FLEET_ID,
-            ranges=[
-                "'Fleet Data'!A1:A201",
-                "'Fleet Data'!H1:H201"
-            ]
-        ).execute(num_retries=2)
-
-        ranges = result.get("valueRanges", [])
-
-        if len(ranges) != 2:
-            return {"error": "Fleet fields unavailable"}
-
-        names = ranges[0].get("values", [])
-        statuses = ranges[1].get("values", [])
-
-        if not names or names[0] != ["Vehicle Type"]:
-            return {"error": "Vehicle header mismatch"}
-
-        if not statuses or statuses[0] != ["Fleet Status"]:
-            return {"error": "Fleet status header mismatch"}
-
-        vehicles = []
-
-        for i in range(1, len(names)):
-
-            if not names[i]:
-                continue
-
-            name = str(names[i][0]).strip()
-
-            if not re.fullmatch(
-                r"[A-Za-z0-9 .()/&+-]{1,80}", name
-            ):
-                continue
-
-            if re.search(r"\b\d{5,}\b", name):
-                continue
-
-            raw_status = (
-                str(statuses[i][0]).strip().lower()
-                if i < len(statuses) and statuses[i]
-                else ""
-            )
-
-            vehicles.append({
-                "vehicle_name": name,
-                "availability_status": STATUS_MAP.get(
-                    raw_status,
-                    "Contact TBIGS to confirm"
-                )
-            })
-
-        return {
-            "vehicles": vehicles,
-            "note": (
-                "Fleet tracking snapshot. "
-                "Date-specific availability not confirmed."
-            )
-        }
-
-    except Exception as error:
-
-        return {
-            "error": "Fleet service unavailable",
-            "error_type": type(error).__name__
-        }
+def submit_rental_inquiry(inquiry):
+    return _workbook_bridge('submit',inquiry)
 
 
 def website_cache():
@@ -248,7 +199,7 @@ TOOLS = [
 
     tool_definition(
         "get_public_fleet",
-        "Retrieve current public fleet inventory snapshot"
+        "Retrieve live TBIGS vehicle inventory, years, categories, daily rates, weekly rates and statuses"
     )
 ]
 

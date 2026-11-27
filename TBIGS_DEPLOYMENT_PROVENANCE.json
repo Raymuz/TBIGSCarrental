@@ -1,71 +1,76 @@
 {
-  "application": "TBIGS Rental AI",
+  "application": "TBIGS Rental",
   "huggingface_space": "raymuz/CarRentalTBIGS",
-  "huggingface_revision": "85d00a46f7f1539e6c88762328c2921367f237ce",
-  "huggingface_runtime": "RUNNING",
+  "huggingface_revision": "059961db5ea591d25bd2f78f50bceb3bc5162b09",
   "application_url": "https://raymuz-carrentaltbigs.hf.space",
-  "r09_preview_tests": {
-    "passed": 20,
-    "total": 20
+  "production_acceptance": {
+    "verification_source": "Administrator confirmation",
+    "confirmed_at": "2026-11-27T03:11:21.427282+00:00",
+    "live_fleet_display": true,
+    "live_rental_prices_display": true,
+    "plan_a_rental_functional": true,
+    "rental_inquiry_submitted": true,
+    "lead_worksheet_updated": true,
+    "administrator_email_received": true,
+    "automatic_price_change_test": "NOT_SEPARATELY_CONFIRMED",
+    "other_tab_functionality": "NOT_SEPARATELY_CONFIRMED"
   },
-  "google_runtime_credentials_configured": false,
-  "live_production_gpt_tested": false,
   "files": {
-    "app.py": {
-      "bytes": 2523,
-      "sha256": "dc282871ba50165aa9882021b295c06f5085bc912e25621a9bc65726cd680e66"
-    },
-    "backend.py": {
-      "bytes": 6074,
-      "sha256": "e2b08e759840a26e7d819300e06a0ecfbac9f518d8a8691f8cd693f46fa4ece0"
-    },
-    "frontend.py": {
-      "bytes": 1343,
-      "sha256": "3ec51d472048eea2542177f4c016ae3b7bc391ff9f15b6f9c0841d4ed12dc0f1"
-    },
-    "tbigs_gradio.py": {
-      "bytes": 8976,
-      "sha256": "9b7e858a4adfdbbd10b7ae6b3cda4cf9e2c14ce2d99ddfa3555c8a98acdd27a0"
-    },
-    "services.py": {
-      "bytes": 7872,
-      "sha256": "d172c645e0007390f77d50ef687982fc33724b0818ad8b33f17c1b447bca3594"
-    },
-    "Dockerfile": {
-      "bytes": 318,
-      "sha256": "e6e34d16ee68d0179cc03457a3f3dbe03c89c445baa380d79f7d81832a9dfdd3"
-    },
-    "requirements.txt": {
-      "bytes": 175,
-      "sha256": "9a74e37005168961dd7c0408e179365f66323d9eb8397340984b0f9f31ef3d47"
-    },
-    "README.md": {
-      "bytes": 797,
-      "sha256": "720ba77a0607a9daff4cc4f7348bf34c82c4de16258bbcfe468605ffe381b987"
-    },
-    "test_backend.py": {
-      "bytes": 1284,
-      "sha256": "24a0ed20898193f4e01bfe02047766fa104681ea954e15498c200bfddf762bfb"
-    },
-    "data/source/gpt_system.txt": {
-      "bytes": 1437,
-      "sha256": "a6168540a6da25a5d34af8e538fff863c44fb6de8ab234bd89e88f548ab1e60c"
-    },
-    "data/source/sheet_mapping.json": {
-      "bytes": 291,
-      "sha256": "7993bf210c965db2854e91d92f1bb6484110ed139b4025e92ffa0e8ee953cca8"
-    },
-    "data/audit/website.json": {
-      "bytes": 125842,
-      "sha256": "36680829e24fa0ff3d66404194ddecbeeb175d714a5083b0dcc0aed40c4e0ec7"
+    ".dockerignore": {
+      "sha256": "ef82710e108a8cfc6885aec64ae13298cf51825ae83eddec80b8f66ba405bc90",
+      "bytes": 54
     },
     ".gitignore": {
-      "bytes": 49,
-      "sha256": "a7fb6fbb36d58233c394a001d567e0600e6a4cd3ba9e4f8a36661eaa5bff3343"
+      "sha256": "a7fb6fbb36d58233c394a001d567e0600e6a4cd3ba9e4f8a36661eaa5bff3343",
+      "bytes": 49
     },
-    ".dockerignore": {
-      "bytes": 54,
-      "sha256": "ef82710e108a8cfc6885aec64ae13298cf51825ae83eddec80b8f66ba405bc90"
+    "Dockerfile": {
+      "sha256": "e6e34d16ee68d0179cc03457a3f3dbe03c89c445baa380d79f7d81832a9dfdd3",
+      "bytes": 318
+    },
+    "README.md": {
+      "sha256": "720ba77a0607a9daff4cc4f7348bf34c82c4de16258bbcfe468605ffe381b987",
+      "bytes": 797
+    },
+    "app.py": {
+      "sha256": "dc282871ba50165aa9882021b295c06f5085bc912e25621a9bc65726cd680e66",
+      "bytes": 2523
+    },
+    "backend.py": {
+      "sha256": "e2b08e759840a26e7d819300e06a0ecfbac9f518d8a8691f8cd693f46fa4ece0",
+      "bytes": 6074
+    },
+    "data/audit/website.json": {
+      "sha256": "36680829e24fa0ff3d66404194ddecbeeb175d714a5083b0dcc0aed40c4e0ec7",
+      "bytes": 125842
+    },
+    "data/source/gpt_system.txt": {
+      "sha256": "6c2c17f09878e1846b938794f007b14fd87cf637192f6cbc0d62e25110813e16",
+      "bytes": 3429
+    },
+    "data/source/sheet_mapping.json": {
+      "sha256": "f5d05fe22d984f57fe610e14ec97355e0f96f3443cd39281a499428131fbc354",
+      "bytes": 374
+    },
+    "frontend.py": {
+      "sha256": "3ec51d472048eea2542177f4c016ae3b7bc391ff9f15b6f9c0841d4ed12dc0f1",
+      "bytes": 1343
+    },
+    "requirements.txt": {
+      "sha256": "9a74e37005168961dd7c0408e179365f66323d9eb8397340984b0f9f31ef3d47",
+      "bytes": 175
+    },
+    "services.py": {
+      "sha256": "fe8544843494a695577ae4a62b0340b77885f18137498e3038ed82abd9252450",
+      "bytes": 7223
+    },
+    "tbigs_gradio.py": {
+      "sha256": "5a13eb37c6442b0d880a27da50f1fbfd486f30cc053700e36379f60bebcbfd6b",
+      "bytes": 11595
+    },
+    "test_backend.py": {
+      "sha256": "24a0ed20898193f4e01bfe02047766fa104681ea954e15498c200bfddf762bfb",
+      "bytes": 1284
     }
   }
 }
